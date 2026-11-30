@@ -1,9 +1,12 @@
-name: Compilar app de Windows
+name: Compilar y publicar app de Windows
 
 on:
   push:
     branches: [main]
   workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -13,9 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Numerar la versión
+        shell: bash
+        run: npm version 0.1.${{ github.run_number }} --no-git-tag-version --allow-same-version
       - run: npm install
-      - run: npm run build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: Calendario-instalador
-          path: dist/*.exe
+      - name: Compilar y publicar
+        run: npm run release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
