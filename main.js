@@ -181,6 +181,17 @@ ipcMain.handle("g:api", (e, o) =>
   })
 );
 
+ipcMain.handle("u:version", () => app.getVersion());
+
+ipcMain.handle("u:check", () =>
+  wrap(async () => {
+    if (!app.isPackaged) return { state: "dev", current: app.getVersion() };
+    const r = await autoUpdater.checkForUpdates();
+    const v = r && r.updateInfo && r.updateInfo.version;
+    return { state: v && v !== app.getVersion() ? "available" : "none", version: v, current: app.getVersion() };
+  })
+);
+
 /* ---------- Ventana y actualizaciones ---------- */
 function createWindow() {
   const win = new BrowserWindow({

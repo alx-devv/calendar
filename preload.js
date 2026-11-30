@@ -5,5 +5,7 @@ contextBridge.exposeInMainWorld("gcal", {
   saveConfig: (c) => ipcRenderer.invoke("g:config", c),
   signIn: () => ipcRenderer.invoke("g:signin"),
   signOut: () => ipcRenderer.invoke("g:signout"),
-  api: (o) => ipcRenderer.invoke("g:api", o)
+  api: (o) => ipcRenderer.invoke("g:api", o),
+  version: () => ipcRenderer.invoke("u:version"),
+  checkUpdate: () => ipcRenderer.invoke("u:check")
 });
