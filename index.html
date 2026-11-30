@@ -131,7 +131,7 @@ function meta(k){
  const c=cals.find(c=>"c:"+c.id===k);return{name:c?calName(c):"Etiqueta",color:c?calColor(c.id):PAL[0]};
 }
 function visible(e){const k=keyOf(e);return!isHidden(k)&&!isHidden("c:"+e.cal)}
-function errMsg(e){const c=e&&e.code;return({needs_reauth:"Reconectá Google Calendar en Configuración → Conectores.",server_not_connected:"Agregá Google Calendar en Configuración → Conectores.",not_in_manifest:"La página no tiene permiso para Google Calendar. Activalo desde el menú Permisos del artefacto.",approval_required:"Falta tu aprobación para usar Google Calendar.",not_granted:"Abrí el artefacto dentro de claude.ai para sincronizar con Google Calendar.",capability_disabled:"Abrí el artefacto dentro de claude.ai para sincronizar con Google Calendar."})[c]||"No se pudo conectar con Google Calendar ("+(c||"error")+").";}
+function errMsg(e){const c=e&&e.code;return({needs_reauth:"Tu sesión de Google venció. Volvé a conectar.",forbidden:"Google no dejó hacer esa acción. Revisá que la API de Google Calendar esté activada en tu proyecto.",not_configured:"Falta cargar el ID de cliente y el secreto de Google."})[c]||"No se pudo conectar con Google Calendar"+(e&&e.message?" ("+e.message+")":"")+".";}
 
 async function fetchRange(id,s,e){
  let out=[],t;
@@ -168,12 +168,44 @@ const localMcp=(()=>{
   async invalidate(){}
  };
 })();
+
+/* Conexión real con Google Calendar (a través del proceso principal de la app). */
+let conn=null;
+const googleMcp=(()=>{
+ const enc=encodeURIComponent,ds=x=>String(x).slice(0,10);
+ async function api(o){const r=await gcal.api(o);if(!r.ok){if(r.error.code==="needs_reauth")conn={configured:true,signedIn:false};throw r.error}return r.data}
+ return{
+  async callTool(server,tool,i){i=i||{};
+   if(tool==="list_calendars"){const d=await api({path:"/users/me/calendarList",query:{maxResults:250}});return{payload:{calendars:(d.items||[]).map(c=>({id:c.id,summary:c.summaryOverride||c.summary||c.id}))}}}
+   if(tool==="list_events"){const d=await api({path:"/calendars/"+enc(i.calendarId)+"/events",query:{timeMin:new Date(i.startTime).toISOString(),timeMax:new Date(i.endTime).toISOString(),singleEvents:"true",maxResults:i.pageSize||250,pageToken:i.pageToken}});return{payload:{events:d.items||[],nextPageToken:d.nextPageToken}}}
+   if(tool==="create_event"){await api({method:"POST",path:"/calendars/"+enc(i.calendarId)+"/events",body:{summary:i.summary,start:{date:ds(i.startTime)},end:{date:ds(i.endTime)}}});return{payload:{}}}
+   if(tool==="delete_event"){await api({method:"DELETE",path:"/calendars/"+enc(i.calendarId)+"/events/"+enc(i.eventId)});return{payload:{}}}
+   throw{code:"tool_error"};
+  },
+  async invalidate(){}
+ };
+})();
+const needSetup=()=>!!(window.gcal&&conn&&(!conn.configured||!conn.signedIn));
+function renderSetup(){
+ return`<div class="card" style="max-width:520px"><div style="font-weight:600;font-size:16px;margin-bottom:6px">Conectar con Google</div><div style="color:var(--mute);margin-bottom:12px">Cargá los datos de tu cliente OAuth de escritorio (una sola vez). Se guardan cifrados en esta compu.</div><div style="display:grid;gap:8px"><input type="text" id="gId" placeholder="ID de cliente" value="${esc((conn&&conn.clientId)||"")}"><input type="password" id="gSec" placeholder="${conn&&conn.configured?"Secreto (ya guardado; dejalo vacío para mantenerlo)":"Secreto del cliente"}"><button class="btn pri" data-a="gin">Conectar con Google</button><div id="gMsg" style="font-size:13px;color:var(--mute)"></div></div></div>`;
+}
+async function doGin(){
+ const m=$("gMsg"),id=$("gId").value.trim(),sec=$("gSec").value.trim();
+ await gcal.saveConfig({clientId:id,clientSecret:sec});
+ const st=await gcal.status();
+ if(!st.configured){m.textContent="Falta el ID de cliente y el secreto.";return}
+ m.textContent="Se abrió tu navegador. Aprobá el acceso y volvé acá…";
+ const r=await gcal.signIn();
+ if(!r.ok){m.textContent=({denied:"No se aprobó el acceso.",timeout:"Pasó mucho tiempo sin aprobar. Probá de nuevo."})[r.error.code]||("No se pudo conectar: "+(r.error.message||r.error.code));return}
+ boot();
+}
+async function doGout(){await gcal.signOut();conn={configured:true,signedIn:false};cals=[];all=[];evs=[];render()}
 async function boot(){
- mcp=localMcp;
+ if(window.gcal){conn=await gcal.status();if(!conn.configured||!conn.signedIn){mcp=null;loading=false;render();return}mcp=googleMcp}else mcp=localMcp;
  if(!mcp){err={code:"not_granted"};loading=false;render();return}
  try{const r=await mcp.callTool(SERVER,"list_calendars",{},{cache:{staleTime:60000}});
   all=(r.payload&&r.payload.calendars)||[];cals=all.filter(c=>!S.removed.includes(c.id));
-  if(!S.seeded){S.hidden=cals.filter(isHol).map(c=>"c:"+c.id);S.seeded=1;save()}
+  if(!S.seeded2){S.hidden=S.hidden.concat(cals.filter(isHol).map(c=>"c:"+c.id));S.seeded2=1;save()}
  }catch(e){err=e;loading=false;render();return}
  load();
 }
@@ -200,7 +232,7 @@ function render(){
  $("scopeSeg").style.display=view==="count"?"":"none";
  $("scopeSeg").innerHTML=[["week","Semana"],["month","Mes"],["year","Año"]].map(([k,n])=>`<button class="${scope===k?"on":""}" data-a="scope" data-v="${k}">${n}</button>`).join("");
  renderBanner();renderSide();
- $("main").innerHTML=view==="cal"?renderCal(s):renderCount();
+ $("main").innerHTML=needSetup()?renderSetup():view==="cal"?renderCal(s):renderCount();
 }
 function renderBanner(){
  $("banner").innerHTML=err?`<div class="banner"><span>${esc(errMsg(err))}</span><button data-a="retry">Reintentar</button></div>`:"";
@@ -217,6 +249,7 @@ function renderSide(){
  if(rm.length){h+=`<h2 style="margin-top:16px">Quitadas</h2>`+rm.map(c=>`<div class="lab"><span class="nm" style="color:var(--mute)">${esc(calName(c))}</span><button class="x" data-a="restore" data-id="${esc(c.id)}">Restaurar</button></div>`).join("")}
  if(newForm){const wr=cals.filter(c=>!isHol(c)),def=(wr.find(c=>c.summary==="redes")||wr[0]||{}).id;
   h+=`<div class="new"><input type="text" id="nlName" placeholder="Nombre (ej: reel)"><select id="nlCal">${wr.map(c=>`<option value="${esc(c.id)}" ${c.id===def?"selected":""}>${esc(calName(c))}</option>`).join("")}</select><div class="pal" style="padding:0" id="nlPal">${PAL.map((c,i)=>`<button class="sw" style="background:${c};${i===0?"outline:2px solid #37352f":""}" data-a="nlc" data-c="${c}" aria-label="Color"></button>`).join("")}</div><button class="btn pri" data-a="mklab">Crear</button></div>`}
+ if(window.gcal&&conn&&conn.signedIn)h+=`<button class="btn" style="margin-top:18px" data-a="gout">Cerrar sesión de Google</button>`;
  side.innerHTML=h;
 }
 function renderCal(s){
@@ -301,6 +334,8 @@ document.addEventListener("click",ev=>{
  else if(a==="view"){view=el.dataset.v;load()}
  else if(a==="scope"){scope=el.dataset.v;load()}
  else if(a==="side"){sideOpen=!sideOpen;render()}
+ else if(a==="gin")doGin();
+ else if(a==="gout")doGout();
  else if(a==="retry"){if(!mcp||!cals.length)boot();else load()}
  else if(a==="vis"){const k=el.dataset.k;S.hidden=isHidden(k)?S.hidden.filter(x=>x!==k):S.hidden.concat(k);save();if(k[0]==="c")load();else render()}
  else if(a==="pal"){openPal=openPal===el.dataset.k?null:el.dataset.k;renderSide()}

@@ -18,6 +18,7 @@
     "productName": "Calendario",
     "files": [
       "main.js",
+      "preload.js",
       "index.html"
     ],
     "win": {
