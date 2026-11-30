@@ -32,7 +32,7 @@ async function wrap(f) {
 }
 
 /* ---------- OAuth con Google (cliente de escritorio, PKCE) ---------- */
-const SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly";
+const SCOPES = "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.calendarlist.readonly https://www.googleapis.com/auth/calendar.app.created";
 let access = null;
 let accessExp = 0;
 
@@ -66,7 +66,7 @@ async function getAccess() {
 
 ipcMain.handle("g:status", () => {
   const a = loadAuth();
-  return { configured: !!(a.clientId && a.clientSecret), signedIn: !!a.refresh, clientId: a.clientId || "" };
+  return { configured: !!(a.clientId && a.clientSecret), signedIn: !!a.refresh && a.scopeV === 2, clientId: a.clientId || "" };
 });
 
 ipcMain.handle("g:config", (e, c) => {
@@ -150,6 +150,7 @@ ipcMain.handle("g:signin", () =>
     });
     if (!j.refresh_token) throw { code: "upstream_error", message: "Google no devolvió el permiso permanente. Probá de nuevo." };
     a.refresh = j.refresh_token;
+    a.scopeV = 2;
     saveAuth(a);
     access = j.access_token;
     accessExp = Date.now() + j.expires_in * 1000;

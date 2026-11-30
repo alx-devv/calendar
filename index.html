@@ -162,6 +162,7 @@ const localMcp=(()=>{
    if(tool==="list_events"){const a=i.startTime.slice(0,10),b=i.endTime.slice(0,10);
     return{payload:{events:d.events.filter(e=>e.calendarId===i.calendarId&&e.date>=a&&e.date<b).map(e=>({id:e.id,status:"confirmed",summary:e.summary,start:{date:e.date},end:{date:nextDay(e.date)}}))}}}
    if(tool==="create_event"){d.events.push({id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),calendarId:i.calendarId,summary:i.summary,date:i.startTime.slice(0,10)});wr(d);return{payload:{}}}
+   if(tool==="create_calendar"){const d=await api({method:"POST",path:"/calendars",body:{summary:i.summary}});return{payload:d}}
    if(tool==="delete_event"){d.events=d.events.filter(e=>!(e.id===i.eventId&&e.calendarId===i.calendarId));wr(d);return{payload:{}}}
    throw{code:"tool_error"};
   },
@@ -170,7 +171,7 @@ const localMcp=(()=>{
 })();
 
 /* Conexión real con Google Calendar (a través del proceso principal de la app). */
-let conn=null,appVer="",updMsg="";
+let conn=null,appVer="",updMsg="",catForm=false,ncColor=PAL[0];
 const googleMcp=(()=>{
  const enc=encodeURIComponent,ds=x=>String(x).slice(0,10);
  async function api(o){const r=await gcal.api(o);if(!r.ok){if(r.error.code==="needs_reauth")conn={configured:true,signedIn:false};throw r.error}return r.data}
@@ -187,7 +188,7 @@ const googleMcp=(()=>{
 })();
 const needSetup=()=>!!(window.gcal&&conn&&(!conn.configured||!conn.signedIn));
 function renderSetup(){
- return`<div class="card" style="max-width:520px"><div style="font-weight:600;font-size:16px;margin-bottom:6px">Conectar con Google</div><div style="color:var(--mute);margin-bottom:12px">Cargá los datos de tu cliente OAuth de escritorio (una sola vez). Se guardan cifrados en esta compu.</div><div style="display:grid;gap:8px"><input type="text" id="gId" placeholder="ID de cliente" value="${esc((conn&&conn.clientId)||"")}"><input type="password" id="gSec" placeholder="${conn&&conn.configured?"Secreto (ya guardado; dejalo vacío para mantenerlo)":"Secreto del cliente"}"><button class="btn pri" data-a="gin">Conectar con Google</button><div id="gMsg" style="font-size:13px;color:var(--mute)"></div></div></div>`;
+ return`<div class="card" style="max-width:520px"><div style="font-weight:600;font-size:16px;margin-bottom:6px">Conectar con Google</div><div style="color:var(--mute);margin-bottom:12px">${conn&&conn.configured?"Hace falta aprobar un permiso nuevo para poder crear categorías. Tocá Conectar con Google.":"Cargá los datos de tu cliente OAuth de escritorio (una sola vez). Se guardan cifrados en esta compu."}</div><div style="display:grid;gap:8px"><input type="text" id="gId" placeholder="ID de cliente" value="${esc((conn&&conn.clientId)||"")}"><input type="password" id="gSec" placeholder="${conn&&conn.configured?"Secreto (ya guardado; dejalo vacío para mantenerlo)":"Secreto del cliente"}"><button class="btn pri" data-a="gin">Conectar con Google</button><div id="gMsg" style="font-size:13px;color:var(--mute)"></div></div></div>`;
 }
 async function doGin(){
  const m=$("gMsg"),id=$("gId").value.trim(),sec=$("gSec").value.trim();
@@ -207,6 +208,17 @@ async function doUpd(){
  else if(r.data.state==="available")updMsg="Hay una versión nueva ("+r.data.version+"). Se está descargando; te aviso cuando esté lista.";
  else updMsg="Ya tenés la última versión.";
  renderSide();
+}
+async function reloadCals(){
+ const r=await mcp.callTool(SERVER,"list_calendars",{});
+ all=(r.payload&&r.payload.calendars)||[];cals=all.filter(c=>!S.removed.includes(c.id));
+ load();
+}
+async function doMkCat(){
+ const n=$("ncName").value.trim(),m=$("ncMsg");if(!n)return;
+ m.textContent="Creando…";
+ try{const r=await mcp.callTool(SERVER,"create_calendar",{summary:n});S.colors[r.payload.id]=ncColor;save();catForm=false;await reloadCals()}
+ catch(e){m.textContent=errMsg(e)}
 }
 async function doGout(){await gcal.signOut();conn={configured:true,signedIn:false};cals=[];all=[];evs=[];render()}
 async function boot(){
@@ -253,7 +265,8 @@ function renderSide(){
   (openPal===k?`<div class="pal">${PAL.map(c=>`<button class="sw" style="background:${c}" data-a="setc" data-k="${esc(k)}" data-c="${c}" aria-label="Color"></button>`).join("")}</div>`:"")};
  let h=`<h2>Etiquetas</h2>`;
  cals.forEach(c=>{h+=row("c:"+c.id,calName(c),false);S.labels.filter(l=>l.cal===c.id).forEach(l=>{h+=row("l:"+l.id,l.name,true)})});
- h+=`<button class="btn" style="margin-top:10px" data-a="newlab">+ Etiqueta</button>`;
+ h+=`<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-a="newlab">+ Etiqueta</button>${window.gcal?`<button class="btn" data-a="newcat">+ Categoría</button>`:""}</div>`;
+ if(catForm)h+=`<div class="new"><input type="text" id="ncName" placeholder="Nombre de la categoría"><div class="pal" style="padding:0" id="ncPal">${PAL.map((c,i)=>`<button class="sw" style="background:${c};${c===ncColor?"outline:2px solid #37352f":""}" data-a="ncc" data-c="${c}" aria-label="Color"></button>`).join("")}</div><div id="ncMsg" style="font-size:12.5px;color:var(--mute)">Se crea como un calendario nuevo en tu Google Calendar.</div><button class="btn pri" data-a="mkcat">Crear</button></div>`;
  const rm=all.filter(c=>S.removed.includes(c.id));
  if(rm.length){h+=`<h2 style="margin-top:16px">Quitadas</h2>`+rm.map(c=>`<div class="lab"><span class="nm" style="color:var(--mute)">${esc(calName(c))}</span><button class="x" data-a="restore" data-id="${esc(c.id)}">Restaurar</button></div>`).join("")}
  if(newForm){const wr=cals.filter(c=>!isHol(c)),def=(wr.find(c=>c.summary==="redes")||wr[0]||{}).id;
@@ -346,6 +359,9 @@ document.addEventListener("click",ev=>{
  else if(a==="side"){sideOpen=!sideOpen;render()}
  else if(a==="gin")doGin();
  else if(a==="gout")doGout();
+ else if(a==="newcat"){catForm=!catForm;ncColor=PAL[0];renderSide()}
+ else if(a==="ncc"){ncColor=el.dataset.c;document.querySelectorAll("#ncPal .sw").forEach(b=>b.style.outline=b.dataset.c===ncColor?"2px solid #37352f":"none")}
+ else if(a==="mkcat")doMkCat();
  else if(a==="upd")doUpd();
  else if(a==="retry"){if(!mcp||!cals.length)boot();else load()}
  else if(a==="vis"){const k=el.dataset.k;S.hidden=isHidden(k)?S.hidden.filter(x=>x!==k):S.hidden.concat(k);save();if(k[0]==="c")load();else render()}
