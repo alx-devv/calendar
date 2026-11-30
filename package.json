@@ -1,0 +1,22 @@
+{
+  "name": "calendario",
+  "version": "0.1.0",
+  "description": "Calendario minimalista para planificar publicaciones",
+  "main": "main.js",
+  "author": "alx-devv",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --publish never"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.alexgareis.calendario",
+    "productName": "Calendario",
+    "files": ["main.js", "index.html"],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": true, "perMachine": false }
+  }
+}

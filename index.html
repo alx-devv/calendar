@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Calendario</title>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#fff;--ink:#37352f;--mute:#9b9a97;--line:#ececea;--soft:#f7f6f3;--hov:#f1f0ee;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*,*::before,*::after{box-sizing:inherit}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:400 14px/1.4 Figtree,system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0}
+:focus-visible{outline:2px solid #8aa9d6;outline-offset:2px;border-radius:4px}
+.app{max-width:1280px;margin:0 auto;padding:18px 20px 40px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-bottom:14px}
+h1{font-size:22px;font-weight:600;margin:0 6px 0 0;min-width:150px;letter-spacing:-.01em}
+.btn{padding:5px 10px;border-radius:6px;border:1px solid var(--line);background:#fff}
+.btn:hover{background:var(--hov)}
+.ico{width:30px;padding:5px 0;text-align:center}
+.seg{display:inline-flex;background:var(--soft);border-radius:8px;padding:2px}
+.seg button{padding:4px 12px;border-radius:6px;color:var(--mute)}
+.seg button.on{background:#fff;color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.sp{flex:1}
+.banner{background:#fbe9e7;border-radius:8px;padding:8px 12px;margin-bottom:12px;display:flex;gap:10px;align-items:center}
+.banner button{text-decoration:underline}
+.wrap{display:grid;grid-template-columns:230px 1fr;gap:22px}
+aside{font-size:13.5px}
+aside h2{font-size:12px;font-weight:500;color:var(--mute);margin:0 0 6px}
+.lab{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px}
+.lab:hover{background:var(--hov)}
+.lab.sub{margin-left:18px}
+.lab .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lab.off .nm{color:var(--mute);text-decoration:line-through}
+.eye{width:16px;height:16px;border-radius:4px;border:1.5px solid #cfcdc8;display:grid;place-items:center;font-size:11px;line-height:1}
+.eye.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.sw{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
+.pal{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px 8px 30px}
+.pal .sw{width:18px;height:18px;cursor:pointer}
+.x{color:var(--mute);padding:0 4px}
+.new{margin-top:10px;padding:8px;background:var(--soft);border-radius:8px;display:grid;gap:8px}
+input[type=text],input[type=number],input[type=date],select{width:100%;border:1px solid var(--line);border-radius:6px;padding:6px 8px;background:#fff}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.dow{padding:6px 8px;font-size:12px;color:var(--mute);border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.day{min-height:112px;padding:4px 5px;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;min-width:0}
+.day:hover{background:#fbfbfa}
+.day.out{background:#fcfcfb}.day.out .n{color:#c4c3bf}
+.n{display:inline-grid;place-items:center;min-width:22px;height:22px;border-radius:11px;font-size:12px;margin-bottom:2px;padding:0 4px}
+.day.today .n{background:var(--ink);color:#fff}
+.pill{display:block;width:100%;text-align:left;padding:1px 6px;margin-bottom:2px;border-radius:4px;font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.pill.done{opacity:.55;text-decoration:line-through}
+.more{font-size:11.5px;color:var(--mute);padding-left:6px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.row{display:grid;grid-template-columns:150px 1fr 90px;gap:12px;align-items:center;padding:7px 0}
+.row .t{display:flex;align-items:center;gap:8px;overflow:hidden}
+.row .t span:last-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bar{height:20px;background:var(--soft);border-radius:5px;position:relative;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:5px}
+.bar b{position:absolute;top:0;bottom:0;width:2px;background:var(--ink);opacity:.5}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.goal{width:48px;padding:2px 6px;text-align:center}
+.tbl{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.tbl th{font-weight:500;font-size:12px;color:var(--mute);text-align:center;padding:6px 4px}
+.tbl th:first-child,.tbl td:first-child{text-align:left}
+.tbl td{padding:3px;text-align:center}
+.tbl td:first-child{padding-right:10px;white-space:nowrap}
+.cellc{border-radius:5px;padding:5px 0;min-width:30px}
+.tot td{border-top:1px solid var(--line);padding-top:8px;color:var(--mute)}
+.scroll{overflow-x:auto}
+.sum{font-size:13px;color:var(--mute);margin:-4px 0 12px}
+.ov{position:fixed;inset:0;background:rgba(55,53,47,.25);display:grid;place-items:center;padding:16px;z-index:20}
+.dlg{background:#fff;border-radius:12px;padding:16px;width:min(360px,100%);display:grid;gap:10px;box-shadow:0 8px 32px rgba(0,0,0,.14)}
+.dlg h3{margin:0;font-size:15px;font-weight:600}
+.dlg .acts{display:flex;gap:8px;justify-content:flex-end}
+.pri{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pri:hover{background:#4a4843}
+.empty{color:var(--mute);padding:20px 0}
+.mb{display:none}
+@media(max-width:780px){.wrap{grid-template-columns:1fr}aside{display:none}aside.open{display:block}.mb{display:inline-block}.day{min-height:78px}.pill{font-size:11px;padding:0 3px}.row{grid-template-columns:96px 1fr 70px}.app{padding:12px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+<h1 id="title"></h1>
+<button class="btn ico" data-a="prev" aria-label="Anterior">‹</button>
+<button class="btn" data-a="today">Hoy</button>
+<button class="btn ico" data-a="next" aria-label="Siguiente">›</button>
+<div class="sp"></div>
+<div class="seg" id="scopeSeg"></div>
+<div class="seg" id="viewSeg"></div>
+<button class="btn mb" data-a="side">Etiquetas</button>
+</header>
+<div id="banner"></div>
+<div class="wrap"><aside id="side"></aside><main id="main"></main></div>
+</div>
+<div id="modal"></div>
+<script>
+const SERVER="Google Calendar";
+const PAL=["#F6D5DA","#FBE0C8","#F9EEBB","#D8EDC9","#C7EBE0","#CBE3F5","#D9D6F4","#EBD3F0","#E4DDD2","#F3D2C7"];
+const MES=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const MS=["ene","feb","mar","abr","may","jun","jul","ago","sep","oct","nov","dic"];
+const DOW=["lun","mar","mié","jue","vie","sáb","dom"];
+let mcp=null,all=[],cals=[],evs=[],err=null,loading=true,tok=0,view="cal",scope="month",openPal=null,newForm=false,sideOpen=false;
+let cur=new Date();cur=new Date(cur.getFullYear(),cur.getMonth(),cur.getDate(),12);
+let S={hidden:[],colors:{},labels:[],goals:{},done:{},names:{},removed:[]};
+try{const r=localStorage.getItem("cal.v1");if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+function save(){try{localStorage.setItem("cal.v1",JSON.stringify(S))}catch(e){}}
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const fmt=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+const parse=s=>new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10),12);
+const addD=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+const monday=d=>addD(d,-((d.getDay()+6)%7));
+const isHol=c=>c.id.includes("#holiday");
+const calName=c=>S.names[c.id]||(c.summary.includes("@")?"Principal":c.summary);
+const isHidden=k=>S.hidden.includes(k);
+
+function range(){
+ if(scope==="year"&&view==="count")return[new Date(cur.getFullYear(),0,1,12),new Date(cur.getFullYear()+1,0,1,12)];
+ if(scope==="week"&&view==="count"){const m=monday(cur);return[m,addD(m,7)]}
+ const f=new Date(cur.getFullYear(),cur.getMonth(),1,12);
+ if(view==="cal"){const m=monday(f);return[m,addD(m,42)]}
+ return[f,new Date(cur.getFullYear(),cur.getMonth()+1,1,12)];
+}
+function calColor(id){const i=all.findIndex(c=>c.id===id);return S.colors[id]||PAL[(i<0?0:i)%PAL.length]}
+function keyOf(e){const l=S.labels.find(l=>l.cal===e.cal&&(l.match||l.name).toLowerCase()===e.title.toLowerCase());return l?"l:"+l.id:"c:"+e.cal}
+function meta(k){
+ if(k[0]==="l"){const l=S.labels.find(l=>"l:"+l.id===k);if(l)return{name:l.name,color:S.colors[k]||l.color}}
+ const c=cals.find(c=>"c:"+c.id===k);return{name:c?calName(c):"Etiqueta",color:c?calColor(c.id):PAL[0]};
+}
+function visible(e){const k=keyOf(e);return!isHidden(k)&&!isHidden("c:"+e.cal)}
+function errMsg(e){const c=e&&e.code;return({needs_reauth:"Reconectá Google Calendar en Configuración → Conectores.",server_not_connected:"Agregá Google Calendar en Configuración → Conectores.",not_in_manifest:"La página no tiene permiso para Google Calendar. Activalo desde el menú Permisos del artefacto.",approval_required:"Falta tu aprobación para usar Google Calendar.",not_granted:"Abrí el artefacto dentro de claude.ai para sincronizar con Google Calendar.",capability_disabled:"Abrí el artefacto dentro de claude.ai para sincronizar con Google Calendar."})[c]||"No se pudo conectar con Google Calendar ("+(c||"error")+").";}
+
+async function fetchRange(id,s,e){
+ let out=[],t;
+ do{const inp={calendarId:id,startTime:fmt(s)+"T00:00:00",endTime:fmt(e)+"T00:00:00",pageSize:250};if(t)inp.pageToken=t;
+ const r=await mcp.callTool(SERVER,"list_events",inp,{cache:{staleTime:20000}});
+ const p=r.payload||{};out=out.concat(p.events||[]);t=p.nextPageToken}while(t);
+ return out;
+}
+function norm(id,ev){
+ if(ev.status==="cancelled"||!ev.start)return[];
+ const title=ev.summary||"(sin título)";
+ if(ev.start.date){const a=parse(ev.start.date),b=ev.end&&ev.end.date?parse(ev.end.date):addD(a,1),r=[];
+  for(let d=a,i=0;d<b&&i<14;d=addD(d,1),i++)r.push({id:ev.id,cal:id,title,date:fmt(d)});return r}
+ return[{id:ev.id,cal:id,title,date:String(ev.start.dateTime||"").slice(0,10)}];
+}
+
+/* Datos locales (etapa 1). En la etapa 2 esto se reemplaza por Google Calendar. */
+const localMcp=(()=>{
+ const KEY="cal.data.v1";
+ const seed={cals:[["natacion","Natación"],["counter","Counter - Strike"],["principal","Principal"],["entregas","entregas"],["redes","redes"],["cumples","cumples"]].map(([id,summary])=>({id,summary})),events:[]};
+ function rd(){try{const r=localStorage.getItem(KEY);if(r)return JSON.parse(r)}catch(e){}return JSON.parse(JSON.stringify(seed))}
+ function wr(d){try{localStorage.setItem(KEY,JSON.stringify(d))}catch(e){}}
+ const nextDay=s=>{const d=new Date(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10)+1,12);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+ return{
+  async callTool(server,tool,i){
+   const d=rd();i=i||{};
+   if(tool==="list_calendars")return{payload:{calendars:d.cals}};
+   if(tool==="list_events"){const a=i.startTime.slice(0,10),b=i.endTime.slice(0,10);
+    return{payload:{events:d.events.filter(e=>e.calendarId===i.calendarId&&e.date>=a&&e.date<b).map(e=>({id:e.id,status:"confirmed",summary:e.summary,start:{date:e.date},end:{date:nextDay(e.date)}}))}}}
+   if(tool==="create_event"){d.events.push({id:"e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),calendarId:i.calendarId,summary:i.summary,date:i.startTime.slice(0,10)});wr(d);return{payload:{}}}
+   if(tool==="delete_event"){d.events=d.events.filter(e=>!(e.id===i.eventId&&e.calendarId===i.calendarId));wr(d);return{payload:{}}}
+   throw{code:"tool_error"};
+  },
+  async invalidate(){}
+ };
+})();
+async function boot(){
+ mcp=localMcp;
+ if(!mcp){err={code:"not_granted"};loading=false;render();return}
+ try{const r=await mcp.callTool(SERVER,"list_calendars",{},{cache:{staleTime:60000}});
+  all=(r.payload&&r.payload.calendars)||[];cals=all.filter(c=>!S.removed.includes(c.id));
+  if(!S.seeded){S.hidden=cals.filter(isHol).map(c=>"c:"+c.id);S.seeded=1;save()}
+ }catch(e){err=e;loading=false;render();return}
+ load();
+}
+async function load(){
+ const my=++tok;if(!mcp)return;loading=true;err=null;render();
+ const[s,e]=range();
+ const vis=cals.filter(c=>!isHidden("c:"+c.id));
+ const res=await Promise.allSettled(vis.map(c=>fetchRange(c.id,s,e)));
+ if(my!==tok)return;
+ evs=[];let bad=null;
+ res.forEach((r,i)=>{if(r.status==="fulfilled")r.value.forEach(ev=>norm(vis[i].id,ev).forEach(x=>evs.push(x)));else bad=bad||r.reason});
+ if(bad)err=bad;loading=false;render();
+}
+function inRange(e){const[s,t]=range();return e.date>=fmt(s)&&e.date<fmt(t)}
+
+function render(){
+ const[s]=range();
+ let t;
+ if(view==="count"&&scope==="year")t=String(cur.getFullYear());
+ else if(view==="count"&&scope==="week"){const a=monday(cur),b=addD(a,6);t=a.getDate()+" "+MS[a.getMonth()]+" – "+b.getDate()+" "+MS[b.getMonth()]}
+ else t=MES[cur.getMonth()]+" "+cur.getFullYear();
+ $("title").textContent=t;
+ $("viewSeg").innerHTML=[["cal","Calendario"],["count","Conteo"]].map(([k,n])=>`<button class="${view===k?"on":""}" data-a="view" data-v="${k}">${n}</button>`).join("");
+ $("scopeSeg").style.display=view==="count"?"":"none";
+ $("scopeSeg").innerHTML=[["week","Semana"],["month","Mes"],["year","Año"]].map(([k,n])=>`<button class="${scope===k?"on":""}" data-a="scope" data-v="${k}">${n}</button>`).join("");
+ renderBanner();renderSide();
+ $("main").innerHTML=view==="cal"?renderCal(s):renderCount();
+}
+function renderBanner(){
+ $("banner").innerHTML=err?`<div class="banner"><span>${esc(errMsg(err))}</span><button data-a="retry">Reintentar</button></div>`:"";
+}
+function renderSide(){
+ const side=$("side");side.className=sideOpen?"open":"";
+ const row=(k,name,sub)=>{const m=meta(k),off=isHidden(k);
+  return`<div class="lab ${sub?"sub":""} ${off?"off":""}"><button class="eye ${off?"":"on"}" data-a="vis" data-k="${esc(k)}" aria-label="Mostrar u ocultar ${esc(name)}">${off?"":"✓"}</button><button class="sw" style="background:${m.color}" data-a="pal" data-k="${esc(k)}" aria-label="Cambiar color"></button><span class="nm">${esc(name)}</span><button class="x" data-a="edit" data-k="${esc(k)}" aria-label="Editar ${esc(name)}">✎</button></div>`+
+  (openPal===k?`<div class="pal">${PAL.map(c=>`<button class="sw" style="background:${c}" data-a="setc" data-k="${esc(k)}" data-c="${c}" aria-label="Color"></button>`).join("")}</div>`:"")};
+ let h=`<h2>Etiquetas</h2>`;
+ cals.forEach(c=>{h+=row("c:"+c.id,calName(c),false);S.labels.filter(l=>l.cal===c.id).forEach(l=>{h+=row("l:"+l.id,l.name,true)})});
+ h+=`<button class="btn" style="margin-top:10px" data-a="newlab">+ Etiqueta</button>`;
+ const rm=all.filter(c=>S.removed.includes(c.id));
+ if(rm.length){h+=`<h2 style="margin-top:16px">Quitadas</h2>`+rm.map(c=>`<div class="lab"><span class="nm" style="color:var(--mute)">${esc(calName(c))}</span><button class="x" data-a="restore" data-id="${esc(c.id)}">Restaurar</button></div>`).join("")}
+ if(newForm){const wr=cals.filter(c=>!isHol(c)),def=(wr.find(c=>c.summary==="redes")||wr[0]||{}).id;
+  h+=`<div class="new"><input type="text" id="nlName" placeholder="Nombre (ej: reel)"><select id="nlCal">${wr.map(c=>`<option value="${esc(c.id)}" ${c.id===def?"selected":""}>${esc(calName(c))}</option>`).join("")}</select><div class="pal" style="padding:0" id="nlPal">${PAL.map((c,i)=>`<button class="sw" style="background:${c};${i===0?"outline:2px solid #37352f":""}" data-a="nlc" data-c="${c}" aria-label="Color"></button>`).join("")}</div><button class="btn pri" data-a="mklab">Crear</button></div>`}
+ side.innerHTML=h;
+}
+function renderCal(s){
+ const vis=evs.filter(visible),by={};vis.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+ const today=fmt(new Date());
+ let h=`<div class="grid">`+DOW.map(d=>`<div class="dow">${d}</div>`).join("");
+ for(let i=0;i<42;i++){const d=addD(s,i),k=fmt(d),list=by[k]||[];
+  h+=`<div class="day ${d.getMonth()!==cur.getMonth()?"out":""} ${k===today?"today":""}" data-a="add" data-d="${k}"><span class="n">${d.getDate()}</span>`;
+  list.slice(0,3).forEach(e=>{h+=`<button class="pill ${S.done[e.id]?"done":""}" style="background:${meta(keyOf(e)).color}" data-a="ev" data-id="${esc(e.id)}" data-d="${k}">${esc(e.title)}</button>`});
+  if(list.length>3)h+=`<div class="more">+${list.length-3} más</div>`;
+  h+=`</div>`}
+ return h+`</div>`+(loading?`<div class="empty">Cargando…</div>`:"");
+}
+function groups(list){const g={};list.forEach(e=>{const k=keyOf(e);(g[k]=g[k]||[]).push(e)});return Object.keys(g).sort((a,b)=>g[b].length-g[a].length).map(k=>[k,g[k]])}
+function renderCount(){
+ if(loading)return`<div class="empty">Cargando…</div>`;
+ const list=evs.filter(visible).filter(inRange);
+ if(!list.length)return`<div class="empty">No hay nada planificado en este período. Cambiá a Calendario y tocá un día para agregar.</div>`;
+ const g=groups(list),tot=list.length,mx=Math.max(...g.map(x=>x[1].length));
+ let h=`<div class="sum">${tot} en total</div>`;
+ if(scope==="week"){
+  h+=`<div class="card">`+g.map(([k,l])=>{const m=meta(k),goal=+S.goals[k]||0,dn=l.filter(e=>S.done[e.id]).length;
+   return`<div class="row"><div class="t"><span class="sw" style="background:${m.color}"></span><span>${esc(m.name)}</span></div><div class="bar"><i style="width:${l.length/Math.max(mx,goal)*100}%;background:${m.color}"></i>${goal?`<b style="left:${goal/Math.max(mx,goal)*100}%"></b>`:""}</div><div class="num">${l.length}${goal?` / ${goal}`:""}${dn?`<div style="font-size:11px;color:var(--mute)">${dn} hecho${dn>1?"s":""}</div>`:""}</div></div>`}).join("")+`</div>
+  <div class="card"><div style="font-weight:500;margin-bottom:6px">Meta por semana</div>`+g.map(([k])=>{const m=meta(k);return`<div class="row" style="grid-template-columns:150px 1fr"><div class="t"><span class="sw" style="background:${m.color}"></span><span>${esc(m.name)}</span></div><div><input class="goal" type="number" min="0" data-goal="${esc(k)}" value="${S.goals[k]||""}" placeholder="–" aria-label="Meta semanal de ${esc(m.name)}"></div></div>`}).join("")+`</div>`;
+ }else if(scope==="month"){
+  const f=new Date(cur.getFullYear(),cur.getMonth(),1,12),wk=[];
+  for(let d=monday(f);d<new Date(cur.getFullYear(),cur.getMonth()+1,1,12);d=addD(d,7))wk.push(d);
+  const wi=e=>Math.floor((monday(parse(e.date))-wk[0])/604800000);
+  h+=`<div class="card">`+g.map(([k,l])=>{const m=meta(k);return`<div class="row"><div class="t"><span class="sw" style="background:${m.color}"></span><span>${esc(m.name)}</span></div><div class="bar"><i style="width:${l.length/mx*100}%;background:${m.color}"></i></div><div class="num">${l.length}</div></div>`}).join("")+`</div>
+  <div class="card scroll"><table class="tbl"><tr><th></th>${wk.map(d=>`<th>${d.getDate()} ${MS[d.getMonth()]}</th>`).join("")}<th>Total</th></tr>`+g.map(([k,l])=>{const m=meta(k),c=wk.map(()=>0);l.forEach(e=>{const i=wi(e);if(c[i]!=null)c[i]++});
+   return`<tr><td>${esc(m.name)}</td>${c.map(n=>`<td><div class="cellc" style="background:${n?m.color:"transparent"}">${n||""}</div></td>`).join("")}<td>${l.length}</td></tr>`}).join("")+
+  `<tr class="tot"><td>Total</td>${wk.map((_,i)=>`<td>${list.filter(e=>wi(e)===i).length}</td>`).join("")}<td>${tot}</td></tr></table></div>`;
+ }else{
+  const cnt=l=>{const c=Array(12).fill(0);l.forEach(e=>c[+e.date.slice(5,7)-1]++);return c};
+  h+=`<div class="card scroll"><table class="tbl"><tr><th></th>${MS.map(m=>`<th>${m}</th>`).join("")}<th>Total</th></tr>`+g.map(([k,l])=>{const m=meta(k),c=cnt(l),top=Math.max(...c);
+   return`<tr><td>${esc(m.name)}</td>${c.map(n=>`<td><div class="cellc" style="background:${n?m.color:"transparent"};${n?`opacity:${.45+.55*n/top}`:""}">${n||""}</div></td>`).join("")}<td>${l.length}</td></tr>`}).join("")+
+  `<tr class="tot"><td>Total</td>${cnt(list).map(n=>`<td>${n||""}</td>`).join("")}<td>${tot}</td></tr></table></div>`;
+ }
+ return h;
+}
+
+function modal(h){$("modal").innerHTML=h?`<div class="ov" data-a="close"><div class="dlg" role="dialog" aria-modal="true">${h}</div></div>`:""}
+function openAdd(d){
+ const wr=cals.filter(c=>!isHol(c));
+ if(!wr.length){return}
+ const opts=wr.map(c=>`<optgroup label="${esc(calName(c))}"><option value="c:${esc(c.id)}">${esc(calName(c))}</option>${S.labels.filter(l=>l.cal===c.id).map(l=>`<option value="l:${l.id}">${esc(l.name)}</option>`).join("")}</optgroup>`).join("");
+ modal(`<h3>Nuevo en ${parse(d).getDate()} de ${MES[parse(d).getMonth()]}</h3><select id="adK">${opts}</select><input type="text" id="adT" placeholder="Título (opcional si elegís una etiqueta propia)"><div id="adE" style="color:#b3402f;font-size:13px"></div><div class="acts"><button class="btn" data-a="close">Cancelar</button><button class="btn pri" data-a="save" data-d="${d}">Agregar</button></div>`);
+ setTimeout(()=>{const i=$("adT");if(i)i.focus()},30);
+}
+async function doSave(d){
+ const k=$("adK").value,t=$("adT").value.trim();let calId,title;
+ if(k[0]==="l"){const l=S.labels.find(l=>"l:"+l.id===k);calId=l.cal;title=t||l.name}else{calId=k.slice(2);title=t;if(!title){$("adE").textContent="Poné un título para este evento.";return}}
+ const a=parse(d);
+ $("adE").textContent="Guardando…";
+ try{await mcp.callTool(SERVER,"create_event",{calendarId:calId,summary:title,startTime:d+"T00:00:00",endTime:fmt(addD(a,1))+"T00:00:00",allDay:true,notificationLevel:"NONE"});
+  try{await mcp.invalidate(SERVER,"list_events")}catch(e){}
+  modal("");load()}catch(e){$("adE").textContent=errMsg(e)}
+}
+function openEv(id,d){
+ const e=evs.find(x=>x.id===id&&x.date===d);if(!e)return;const m=meta(keyOf(e));
+ modal(`<h3><span class="sw" style="display:inline-block;background:${m.color};margin-right:8px"></span>${esc(e.title)}</h3><div style="color:var(--mute)">${parse(d).getDate()} de ${MES[parse(d).getMonth()]} · ${esc(m.name)}</div><div id="adE" style="color:#b3402f;font-size:13px"></div><div class="acts"><button class="btn" data-a="done" data-id="${esc(id)}">${S.done[id]?"Marcar pendiente":"Marcar hecho"}</button><button class="btn" data-a="del" data-id="${esc(id)}" data-d="${d}">Eliminar</button><button class="btn pri" data-a="close">Cerrar</button></div>`);
+}
+async function doDel(id,d){
+ const e=evs.find(x=>x.id===id&&x.date===d);if(!e)return;$("adE").textContent="Eliminando…";
+ try{await mcp.callTool(SERVER,"delete_event",{calendarId:e.cal,eventId:id,notificationLevel:"NONE"});
+  try{await mcp.invalidate(SERVER,"list_events")}catch(x){}
+  modal("");load()}catch(x){$("adE").textContent=errMsg(x)}
+}
+let ecol=PAL[0];
+function openEdit(k){
+ const m=meta(k),isC=k[0]==="c";ecol=m.color;
+ modal(`<h3>Editar ${isC?"categoría":"etiqueta"}</h3><input type="text" id="edN" value="${esc(m.name)}"><div class="pal" style="padding:0" id="edPal">${PAL.map(c=>`<button class="sw" style="background:${c};outline:${c===ecol?"2px solid #37352f":"none"}" data-a="ecol" data-c="${c}" aria-label="Color"></button>`).join("")}</div><div style="color:var(--mute);font-size:12.5px">${isC?"Quitarla solo la saca de esta página; tu Google Calendar no se toca.":"El cambio de nombre es solo de esta página; los eventos en Google siguen con su título."}</div><div class="acts"><button class="btn" data-a="ekill" data-k="${esc(k)}">${isC?"Quitar":"Eliminar"}</button><button class="btn" data-a="close">Cancelar</button><button class="btn pri" data-a="esave" data-k="${esc(k)}">Guardar</button></div>`);
+}
+let nlColor=PAL[0];
+document.addEventListener("click",ev=>{
+ const el=ev.target.closest("[data-a]");if(!el)return;
+ const a=el.dataset.a;
+ if(a==="close"){if(ev.target.closest(".dlg")&&el.classList.contains("ov"))return;modal("");return}
+ if(a==="prev"||a==="next"){const n=a==="next"?1:-1;
+  if(view==="count"&&scope==="week")cur=addD(cur,7*n);else if(view==="count"&&scope==="year")cur=new Date(cur.getFullYear()+n,cur.getMonth(),1,12);else cur=new Date(cur.getFullYear(),cur.getMonth()+n,1,12);load()}
+ else if(a==="today"){const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),t.getDate(),12);load()}
+ else if(a==="view"){view=el.dataset.v;load()}
+ else if(a==="scope"){scope=el.dataset.v;load()}
+ else if(a==="side"){sideOpen=!sideOpen;render()}
+ else if(a==="retry"){if(!mcp||!cals.length)boot();else load()}
+ else if(a==="vis"){const k=el.dataset.k;S.hidden=isHidden(k)?S.hidden.filter(x=>x!==k):S.hidden.concat(k);save();if(k[0]==="c")load();else render()}
+ else if(a==="pal"){openPal=openPal===el.dataset.k?null:el.dataset.k;renderSide()}
+ else if(a==="setc"){const k=el.dataset.k;S.colors[k[0]==="c"?k.slice(2):k]=el.dataset.c;if(k[0]==="c")S.colors[k.slice(2)]=el.dataset.c;save();openPal=null;render()}
+ else if(a==="edit")openEdit(el.dataset.k);
+ else if(a==="ecol"){ecol=el.dataset.c;document.querySelectorAll("#edPal .sw").forEach(b=>b.style.outline=b.dataset.c===ecol?"2px solid #37352f":"none")}
+ else if(a==="esave"){const k=el.dataset.k,n=$("edN").value.trim();
+  if(k[0]==="c"){const id=k.slice(2);if(n)S.names[id]=n;else delete S.names[id];S.colors[id]=ecol}
+  else{const l=S.labels.find(l=>"l:"+l.id===k);if(l&&n){l.match=l.match||l.name;l.name=n}S.colors[k]=ecol}
+  save();modal("");render()}
+ else if(a==="ekill"){const k=el.dataset.k;
+  if(k[0]==="c"){const id=k.slice(2);S.removed.push(id);S.hidden=S.hidden.filter(x=>x!==k);cals=all.filter(c=>!S.removed.includes(c.id));save();modal("");load()}
+  else{S.labels=S.labels.filter(l=>"l:"+l.id!==k);save();modal("");render()}}
+ else if(a==="restore"){S.removed=S.removed.filter(x=>x!==el.dataset.id);cals=all.filter(c=>!S.removed.includes(c.id));save();load()}
+ else if(a==="newlab"){newForm=!newForm;nlColor=PAL[0];renderSide()}
+ else if(a==="nlc"){nlColor=el.dataset.c;document.querySelectorAll("#nlPal .sw").forEach(b=>b.style.outline=b.dataset.c===nlColor?"2px solid #37352f":"none")}
+ else if(a==="mklab"){const n=$("nlName").value.trim();if(!n)return;S.labels.push({id:Date.now().toString(36),name:n,match:n,color:nlColor,cal:$("nlCal").value});save();newForm=false;render()}
+ else if(a==="add"){if(ev.target.closest(".pill"))return;openAdd(el.dataset.d)}
+ else if(a==="ev"){ev.stopPropagation();openEv(el.dataset.id,el.dataset.d)}
+ else if(a==="save")doSave(el.dataset.d);
+ else if(a==="del")doDel(el.dataset.id,el.dataset.d);
+ else if(a==="done"){S.done[el.dataset.id]=!S.done[el.dataset.id];if(!S.done[el.dataset.id])delete S.done[el.dataset.id];save();modal("");render()}
+});
+document.addEventListener("change",ev=>{const g=ev.target.dataset&&ev.target.dataset.goal;if(g){const v=parseInt(ev.target.value,10);if(v>0)S.goals[g]=v;else delete S.goals[g];save();render()}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape")modal("");if(ev.key==="Enter"&&ev.target.id==="adT"){const b=document.querySelector('[data-a="save"]');if(b)b.click()}});
+render();boot();
+</script>
+</body>
+</html>
