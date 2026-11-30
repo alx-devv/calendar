@@ -30,7 +30,8 @@
     "publish": {
       "provider": "github",
       "owner": "alx-devv",
-      "repo": "calendar"
+      "repo": "calendar",
+      "releaseType": "release"
     }
   },
   "dependencies": {
