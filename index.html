@@ -29,11 +29,22 @@ aside{font-size:13.5px}
 aside h2{font-size:12px;font-weight:500;color:var(--mute);margin:0 0 6px}
 .lab{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:6px}
 .lab:hover{background:var(--hov)}
-.lab.sub{margin-left:18px}
+.lab.sub{margin-left:22px}
 .lab .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lab.off .nm{color:var(--mute);text-decoration:line-through}
-.eye{width:16px;height:16px;border-radius:4px;border:1.5px solid #cfcdc8;display:grid;place-items:center;font-size:11px;line-height:1}
-.eye.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.dot{width:18px;height:18px;flex:none;display:grid;place-items:center;border-radius:50%}
+.dot::after{content:"";width:14px;height:14px;border-radius:50%;background:var(--c);border:1.5px solid color-mix(in srgb,var(--c) 78%,#9b9a97);transition:background .12s}
+.dot.offd::after{background:transparent;border-color:color-mix(in srgb,var(--c) 55%,#9b9a97)}
+.grip,.ed{display:grid;place-items:center;width:20px;height:20px;border-radius:4px;color:var(--mute);opacity:0;transition:opacity .12s;flex:none}
+.grip{cursor:grab;margin-left:-6px;margin-right:-4px}
+.grip:active{cursor:grabbing}
+.ed:hover,.grip:hover{background:#e6e5e2;color:var(--ink)}
+.lab:hover .grip,.lab:hover .ed,.lab:focus-within .grip,.lab:focus-within .ed{opacity:1}
+@media(hover:none){.grip,.ed{opacity:1}}
+.lab.dropt{box-shadow:0 -2px 0 #8aa9d6}
+.lab.dragging{opacity:.45}
+.wrap.nosb{grid-template-columns:1fr}
+.wrap.nosb aside{display:none}
 .sw{width:14px;height:14px;border-radius:50%;border:1px solid rgba(0,0,0,.08)}
 .pal{display:flex;flex-wrap:wrap;gap:6px;padding:4px 6px 8px 30px}
 .pal .sw{width:18px;height:18px;cursor:pointer}
@@ -75,13 +86,13 @@ input[type=text],input[type=number],input[type=date],select{width:100%;border:1p
 .pri{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pri:hover{background:#4a4843}
 .empty{color:var(--mute);padding:20px 0}
-.mb{display:none}
-@media(max-width:780px){.wrap{grid-template-columns:1fr}aside{display:none}aside.open{display:block}.mb{display:inline-block}.day{min-height:78px}.pill{font-size:11px;padding:0 3px}.row{grid-template-columns:96px 1fr 70px}.app{padding:12px}}
+@media(max-width:780px){.wrap{grid-template-columns:1fr}aside{display:none}aside.open{display:block}.wrap.nosb aside.open{display:block}.day{min-height:78px}.pill{font-size:11px;padding:0 3px}.row{grid-template-columns:96px 1fr 70px}.app{padding:12px}}
 </style>
 </head>
 <body>
 <div class="app">
 <header>
+<button class="btn ico" data-a="side" title="Mostrar u ocultar el panel" aria-label="Mostrar u ocultar el panel"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px"><rect x="2" y="3" width="12" height="10" rx="2"/><path d="M6 3v10"/></svg></button>
 <h1 id="title"></h1>
 <button class="btn ico" data-a="prev" aria-label="Anterior">‹</button>
 <button class="btn" data-a="today">Hoy</button>
@@ -89,10 +100,9 @@ input[type=text],input[type=number],input[type=date],select{width:100%;border:1p
 <div class="sp"></div>
 <div class="seg" id="scopeSeg"></div>
 <div class="seg" id="viewSeg"></div>
-<button class="btn mb" data-a="side">Etiquetas</button>
 </header>
 <div id="banner"></div>
-<div class="wrap"><aside id="side"></aside><main id="main"></main></div>
+<div class="wrap" id="wrap"><aside id="side"></aside><main id="main"></main></div>
 </div>
 <div id="modal"></div>
 <script>
@@ -258,13 +268,13 @@ function render(){
 function renderBanner(){
  $("banner").innerHTML=err?`<div class="banner"><span>${esc(errMsg(err))}</span><button data-a="retry">Reintentar</button></div>`:"";
 }
+function sortedCals(){const o=S.order||[];return cals.map((c,i)=>[c,i]).sort((a,b)=>{const x=o.indexOf(a[0].id),y=o.indexOf(b[0].id);return(x<0?1e6+a[1]:x)-(y<0?1e6+b[1]:y)}).map(p=>p[0])}
 function renderSide(){
- const side=$("side");side.className=sideOpen?"open":"";
+ const side=$("side");side.className=sideOpen?"open":"";$("wrap").className="wrap"+(S.sideHidden?" nosb":"");
  const row=(k,name,sub)=>{const m=meta(k),off=isHidden(k);
-  return`<div class="lab ${sub?"sub":""} ${off?"off":""}"><button class="eye ${off?"":"on"}" data-a="vis" data-k="${esc(k)}" aria-label="Mostrar u ocultar ${esc(name)}">${off?"":"✓"}</button><button class="sw" style="background:${m.color}" data-a="pal" data-k="${esc(k)}" aria-label="Cambiar color"></button><span class="nm">${esc(name)}</span><button class="x" data-a="edit" data-k="${esc(k)}" aria-label="Editar ${esc(name)}">✎</button></div>`+
-  (openPal===k?`<div class="pal">${PAL.map(c=>`<button class="sw" style="background:${c}" data-a="setc" data-k="${esc(k)}" data-c="${c}" aria-label="Color"></button>`).join("")}</div>`:"")};
+  return`<div class="lab ${sub?"sub":""} ${off?"off":""}" ${sub?"":`data-cal="${esc(k.slice(2))}"`}>${sub?"":`<span class="grip" draggable="true" data-grip="${esc(k.slice(2))}" title="Arrastrar para ordenar" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor"><circle cx="4" cy="2.5" r="1.1"/><circle cx="8" cy="2.5" r="1.1"/><circle cx="4" cy="6" r="1.1"/><circle cx="8" cy="6" r="1.1"/><circle cx="4" cy="9.5" r="1.1"/><circle cx="8" cy="9.5" r="1.1"/></svg></span>`}<button class="dot ${off?"offd":""}" style="--c:${m.color}" data-a="vis" data-k="${esc(k)}" aria-pressed="${off?"false":"true"}" aria-label="Mostrar u ocultar ${esc(name)}"></button><span class="nm">${esc(name)}</span><button class="ed" data-a="edit" data-k="${esc(k)}" title="Editar" aria-label="Editar ${esc(name)}"><svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 2.5l2.5 2.5L5.5 13H3v-2.5z"/></svg></button></div>`};
  let h=`<h2>Etiquetas</h2>`;
- cals.forEach(c=>{h+=row("c:"+c.id,calName(c),false);S.labels.filter(l=>l.cal===c.id).forEach(l=>{h+=row("l:"+l.id,l.name,true)})});
+ sortedCals().forEach(c=>{h+=row("c:"+c.id,calName(c),false);S.labels.filter(l=>l.cal===c.id).forEach(l=>{h+=row("l:"+l.id,l.name,true)})});
  h+=`<div style="margin-top:10px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn" data-a="newlab">+ Etiqueta</button>${window.gcal?`<button class="btn" data-a="newcat">+ Categoría</button>`:""}</div>`;
  if(catForm)h+=`<div class="new"><input type="text" id="ncName" placeholder="Nombre de la categoría"><div class="pal" style="padding:0" id="ncPal">${PAL.map((c,i)=>`<button class="sw" style="background:${c};${c===ncColor?"outline:2px solid #37352f":""}" data-a="ncc" data-c="${c}" aria-label="Color"></button>`).join("")}</div><div id="ncMsg" style="font-size:12.5px;color:var(--mute)">Se crea como un calendario nuevo en tu Google Calendar.</div><button class="btn pri" data-a="mkcat">Crear</button></div>`;
  const rm=all.filter(c=>S.removed.includes(c.id));
@@ -356,7 +366,7 @@ document.addEventListener("click",ev=>{
  else if(a==="today"){const t=new Date();cur=new Date(t.getFullYear(),t.getMonth(),t.getDate(),12);load()}
  else if(a==="view"){view=el.dataset.v;load()}
  else if(a==="scope"){scope=el.dataset.v;load()}
- else if(a==="side"){sideOpen=!sideOpen;render()}
+ else if(a==="side"){if(window.innerWidth<=780)sideOpen=!sideOpen;else{S.sideHidden=!S.sideHidden;save()}render()}
  else if(a==="gin")doGin();
  else if(a==="gout")doGout();
  else if(a==="newcat"){catForm=!catForm;ncColor=PAL[0];renderSide()}
@@ -386,6 +396,15 @@ document.addEventListener("click",ev=>{
  else if(a==="del")doDel(el.dataset.id,el.dataset.d);
  else if(a==="done"){S.done[el.dataset.id]=!S.done[el.dataset.id];if(!S.done[el.dataset.id])delete S.done[el.dataset.id];save();modal("");render()}
 });
+let dragId=null;
+const clearDrop=()=>document.querySelectorAll(".lab.dropt,.lab.dragging").forEach(e=>e.classList.remove("dropt","dragging"));
+document.addEventListener("dragstart",ev=>{const g=ev.target.closest&&ev.target.closest("[data-grip]");if(!g)return;dragId=g.dataset.grip;const r=g.closest(".lab");ev.dataTransfer.effectAllowed="move";ev.dataTransfer.setData("text/plain",dragId);try{ev.dataTransfer.setDragImage(r,12,12)}catch(e){}setTimeout(()=>r.classList.add("dragging"),0)});
+document.addEventListener("dragover",ev=>{if(!dragId)return;const r=ev.target.closest&&ev.target.closest("[data-cal]");if(!r)return;ev.preventDefault();document.querySelectorAll(".lab.dropt").forEach(e=>e.classList.remove("dropt"));if(r.dataset.cal!==dragId)r.classList.add("dropt")});
+document.addEventListener("drop",ev=>{if(!dragId)return;const r=ev.target.closest&&ev.target.closest("[data-cal]");if(!r)return;ev.preventDefault();
+ const ids=sortedCals().map(c=>c.id),from=ids.indexOf(dragId),to=ids.indexOf(r.dataset.cal);
+ if(from>=0&&to>=0&&from!==to){ids.splice(to,0,ids.splice(from,1)[0]);S.order=ids;save()}
+ dragId=null;clearDrop();renderSide()});
+document.addEventListener("dragend",()=>{dragId=null;clearDrop()});
 document.addEventListener("change",ev=>{const g=ev.target.dataset&&ev.target.dataset.goal;if(g){const v=parseInt(ev.target.value,10);if(v>0)S.goals[g]=v;else delete S.goals[g];save();render()}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape")modal("");if(ev.key==="Enter"&&ev.target.id==="adT"){const b=document.querySelector('[data-a="save"]');if(b)b.click()}});
 render();boot();
